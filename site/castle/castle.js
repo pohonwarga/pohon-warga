@@ -50,8 +50,12 @@ const batches = {};
 function put(name, x, y, z, ry = 0, s = 1, sy, sxo) {
   (batches[name] = batches[name] || []).push({x, y, z, ry, sx: sxo ?? s, sy: sy ?? s, sz: s});
 }
+// medan perang (padang barat laut): bersihkan semak, pohon, dan batu supaya tidak menghalangi pasukan
+const WAR_CLEAR = {x0: -12.8, x1: -3.2, z0: -19.5, z1: -10.9};
 async function flushBatches() {
   for (const [name, list] of Object.entries(batches)) {
+    if (/^(L:|N:|rock_)/.test(name)) { const keep = list.filter(o => !(o.x >= WAR_CLEAR.x0 && o.x <= WAR_CLEAR.x1 && o.z >= WAR_CLEAR.z0 && o.z <= WAR_CLEAR.z1)); list.length = 0; list.push(...keep); }
+    if (!list.length) continue;
     const url = name.startsWith('L:') ? A + 'lpf/' + name.slice(2) + '.glb' : name.startsWith('N:') ? natUrl(name.slice(2)) : hexUrl(name);
     const g = await load(url);
     g.scene.updateMatrixWorld(true);

@@ -974,10 +974,10 @@ if (!LIVE) {
   const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere(new THREE.Vector3(), 0.7); let _fc = 0;
   // ---------- MODE PERANG: pasukan skeleton vs warga di luar gerbang, LOOP TANPA AKHIR (tidak ada pemenang) ----------
   // Atur posisi/jumlah di WAR_CFG. Skeleton yang tumbang bangkit lagi dari barisannya, warga tidak pernah mati.
-  const WAR_CFG = {cx: -3.6, wid: 8.5, nS: 150, nW: 100, zMage: 10.5, zRng: 10.85, zKn: [11.5, 11.85, 12.2], zSk: [12.9, 13.2, 13.5, 13.8, 14.1, 14.4], hero: ['dongbotak77', 'odds.creativelab', 'mas.brayennn', 'bimgoyyyy_']};
-  CAMS.perang = {t: [WAR_CFG.cx, 0.35, 12.5], el: 28, az: 172, d: 8.5, fov: 34};
-  CAMS.perang2 = {t: [WAR_CFG.cx, 0.35, 12.5], el: 20, az: 98, d: 11, fov: 34};
-  CAMS.perang3 = {t: [WAR_CFG.cx, 0.3, 12.5], el: 9, az: 165, d: 6, fov: 38};
+  const WAR_CFG = {cx: -8, wid: 8.5, nS: 150, nW: 100, zMage: -11.7, zRng: -12.1, zKn: [-12.9, -13.35, -13.8], zSk: [-14.6, -15, -15.4, -15.8, -16.2, -16.6], hero: ['dongbotak77', 'odds.creativelab', 'mas.brayennn', 'bimgoyyyy_']};
+  CAMS.perang = {t: [WAR_CFG.cx, 0.35, -14.2], el: 30, az: 0, d: 9, fov: 34};
+  CAMS.perang2 = {t: [WAR_CFG.cx, 0.35, -14.2], el: 22, az: 90, d: 12, fov: 34};
+  CAMS.perang3 = {t: [WAR_CFG.cx, 0.3, -14.2], el: 9, az: 6, d: 6, fov: 38};
   let WAR = null, warBusy = false, warFc = 0;
   const WSK = {};
   const rr2 = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
@@ -1009,7 +1009,7 @@ if (!LIVE) {
     const isHero = w => C.hero.includes(w.u.toLowerCase());
     const addW = (job, list, zs) => lay(list, zs).forEach(({w, x, z}) => {
       const sc = CHAR_SCALE * (isHero(w) ? 1.3 : 1);
-      const u = mkU(CH[job].scene, 'W', job, x, z, 0, ATK[job], sc, root => {
+      const u = mkU(CH[job].scene, 'W', job, x, z, Math.PI, ATK[job], sc, root => {
         const hr = root.getObjectByName('handslotr'), hl = root.getObjectByName('handslotl'); const give = (slot, name) => { if (slot && WPN[name]) slot.add(SkeletonUtils.clone(WPN[name].scene)); };
         if (job === 'KNIGHT') { give(hr, 'sword_1handed'); give(hl, 'shield_badge_color'); }
         if (job === 'MAGE') give(hr, 'staff');
@@ -1023,7 +1023,7 @@ if (!LIVE) {
       const r = Math.floor(i / per), c = i % per, n = Math.min(per, C.nS - r * per); const ty = types[i % types.length];
       const x = x0 + (n > 1 ? c / (n - 1) : 0.5) * C.wid + (r % 2 ? 0.1 : 0) + (rr2() - 0.5) * 0.1, z = C.zSk[r] + (rr2() - 0.5) * 0.08;
       const atk = ty === 'Mage' ? 'Ranged_Magic_Shoot' : 'Melee_1H_Attack_Slice_Diagonal';
-      const u = mkU(WSK[ty].scene, 'S', ty, x, z, Math.PI, atk, CHAR_SCALE, root => {
+      const u = mkU(WSK[ty].scene, 'S', ty, x, z, 0, atk, CHAR_SCALE, root => {
         if (ty === 'Warrior' || ty === 'Rogue') { const hr = root.getObjectByName('handslotr'); if (hr) hr.add(SkeletonUtils.clone(blade.scene)); }
         if (ty === 'Warrior') { const hl = root.getObjectByName('handslotl'); if (hl) hl.add(SkeletonUtils.clone(shield.scene)); } });
       u.row = r; u.dieIn = (r < 2 ? 14 : 30) + rr2() * 30; W.skel.push(u);
@@ -1031,7 +1031,7 @@ if (!LIVE) {
     // proyektil sihir / panah dari warga ke skeleton
     const bg = new THREE.SphereGeometry(0.05, 8, 6);
     for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false})); m.visible = false; scene.add(m); W.bolts.push({m, on: false, t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), tgt: null}); }
-    W.fire = (u, tgt) => { const b = W.bolts.find(o => !o.on); if (!b) return; b.on = true; b.t = 0; b.tgt = tgt; b.from.set(u.g.position.x, 0.5, u.g.position.z + 0.1); b.to.set(tgt.g.position.x, 0.45, tgt.g.position.z); b.m.material.color.set(u.job === 'MAGE' ? 0xb48cff : 0xffe27a); b.m.scale.setScalar(u.job === 'MAGE' ? 1.6 : 0.8); b.m.visible = true; };
+    W.fire = (u, tgt) => { const b = W.bolts.find(o => !o.on); if (!b) return; b.on = true; b.t = 0; b.tgt = tgt; b.from.set(u.g.position.x, 0.5, u.g.position.z - 0.1); b.to.set(tgt.g.position.x, 0.45, tgt.g.position.z); b.m.material.color.set(u.job === 'MAGE' ? 0xb48cff : 0xffe27a); b.m.scale.setScalar(u.job === 'MAGE' ? 1.6 : 0.8); b.m.visible = true; };
     WAR = W; warBusy = false; window.WAR = W;
   }
   const _wsp = new THREE.Sphere(new THREE.Vector3(), 0.6);
@@ -1049,7 +1049,7 @@ if (!LIVE) {
       } else {
         u.t -= dt;
         if (u.st === 'fight') { g.position.z = u.hz + Math.sin(t * 2.4 + u.ph) * 0.06; u.dieIn -= dt; if (u.dieIn <= 0) { u.st = 'dying'; u.t = 1.3; W.setW(u, 'Hit_A', 0.06); } }
-        else if (u.st === 'dying') { const k = 1 - Math.max(0, u.t) / 1.3; g.position.y = -Math.max(0, k - 0.35) * 0.6; g.rotation.x = -Math.min(1, k * 1.6) * 1.2; g.position.z = u.hz + k * 0.25; if (u.t <= 0) { u.st = 'dead'; u.t = 1 + rr2() * 2.2; g.visible = false; } }
+        else if (u.st === 'dying') { const k = 1 - Math.max(0, u.t) / 1.3; g.position.y = -Math.max(0, k - 0.35) * 0.6; g.rotation.x = -Math.min(1, k * 1.6) * 1.2; g.position.z = u.hz - k * 0.25; if (u.t <= 0) { u.st = 'dead'; u.t = 1 + rr2() * 2.2; g.visible = false; } }
         else if (u.st === 'dead') { if (u.t <= 0) { u.st = 'rise'; u.t = 0.6; g.position.set(u.hx, 0, u.hz); g.rotation.x = 0; g.scale.setScalar(0.001); g.visible = true; W.setW(u, u.atk, 0.05); } }
         else if (u.st === 'rise') { const k = 1 - Math.max(0, u.t) / 0.6; g.scale.setScalar(Math.max(0.001, u.sc * (0.2 + 0.8 * k))); g.position.y = (1 - k) * -0.15; if (u.t <= 0) { g.scale.setScalar(u.sc); g.position.y = 0; u.st = 'fight'; u.dieIn = (u.row < 2 ? 14 : 30) + rr2() * 30; } }
       }

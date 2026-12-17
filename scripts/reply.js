@@ -24,7 +24,7 @@ const SINCE = Date.parse(process.env.REPLY_SINCE || '2026-12-17T10:00:00+07:00')
 const WAR_INFO = process.env.WAR_INFO || 'Perang #1 Selasa 22 Des jam 18.30 WIB';
 const pick = (arr, h) => arr[h % arr.length];
 const TEAMS = { BIRU: '🔵', MERAH: '🔴' };
-const JOBS = { TOMBAK: ['🛡️', '⚔️'], PEMANAH: ['🏹', '🎯'], PENYIHIR: ['🔮', '✨'] };
+const JOBS = { TOMBAK: ['🛡️', '🗡️'], PEMANAH: ['🏹', '🎯'], PENYIHIR: ['🔮', '✨'] };
 function detectTeam(t) { const m = String(t).match(/\b(biru|blue)\b|\b(merah|red)\b/i); return m ? (m[1] ? 'BIRU' : 'MERAH') : null; }
 function detectJob(t) {
   const m = String(t).match(/\b(tombak|spear|knight|ksatria|pedang|swordman|swordsman|prajurit)\b|\b(pemanah|panah|archer|ranger|r[ae]ng+[ae]r)\b|\b(penyihir|sihir|mage|meteor|wizard)\b/i);
@@ -32,106 +32,116 @@ function detectJob(t) {
 }
 // Perintah = sisa komentar setelah kata tim/job dibuang (mis. "ledakkan kastil!").
 function detectOrder(t) {
-  const r = String(t).replace(/\b(biru|blue|merah|red|tombak|spear|knight|ksatria|pedang|swordman|swordsman|prajurit|pemanah|panah|archer|ranger|r[ae]ng+[ae]r|penyihir|sihir|mage|wizard)\b/ig, '').replace(/[-:,.!@#]+|\p{Extended_Pictographic}\uFE0F?/gu, ' ').replace(/\s+/g, ' ').trim();
+  const r = String(t).replace(/\b(biru|blue|merah|red|tombak|spear|knight|ksatria|pedang|swordman|swordsman|prajurit|pemanah|archer|ranger|r[ae]ng+[ae]r|penyihir|mage|wizard)\b/ig, '').replace(/[-:,.!@#]+|\p{Extended_Pictographic}\uFE0F?/gu, ' ').replace(/\s+/g, ' ').trim();
   return r.split(' ').length >= 2 ? r : '';
 }
-const GENERIC_EMO = ['⚔️', '🔥', '🙌', '😄', '💪'];
+const GENERIC_EMO = ['⚔️', '🔥', '🙌', '😄', '💪', '😎', '🫡', '👏'];
 
-// Template. {u} username, {t} tim, {j} job, {o} perintah, {e} emoji. Dipilih deterministik dari id komentar.
-const T_FULL = [        // tim + job (+ perintah)
-  '@{u} sip, kamu masuk tim {t} jadi {j} {e} dicatat ya',
-  '@{u} {t} {j}, tercatat! {e} sampai ketemu di perang',
-  '@{u} siap {e} {j} tim {t} udah saya catat',
-  '@{u} oke, {t} {j} masuk daftar pahlawan {e} makasih ya',
-  '@{u} {e} dicatat: {t} + {j}. siapin namamu, bisa nongol di video perang',
-  '@{u} mantap, {j} dari tim {t} {e} saya catat',
-  '@{u} {t} {j} ya? udah saya catat {e} ajak temanmu gabung tim yang sama',
-  '@{u} gas {e} {j} {t} tercatat',
+// Template. {u} username, {t} tim, {j} job, {o} perintah, {e} emoji job/komentar, {w} info perang. Dipilih deterministik dari id komentar.
+// Gaya: santai seperti admin manusia, "aku", banyak emoji, tidak seragam (hindari kata "dicatat/tercatat" berulang).
+const T_FULL = [
+  '@{u} gaskeun 🔥 {j} tim {t}! {e}⚔️ sampai ketemu di medan perang',
+  '@{u} {t} {j} ya, siap! {e}😎 awas musuhnya',
+  '@{u} wihh {j} {t} 🔥🔥 mantap {e}',
+  '@{u} masuk bang 🙌 {t} + {j} {e} jangan kabur pas perang ya 😆',
+  '@{u} {e} oke oke, {j} dari {t} ✌️ nama kamu bakal nongol di perang nih 👀',
+  '@{u} sip 😤 {j} {t} udah aku masukin {e} ajak temen juga dong biar {t} makin rame 🔥',
+  '@{u} {t} {j}! 💪 {e} semoga kebagian momen di video ya 🎬',
+  '@{u} mantul 🔥 {j} tim {t}, {e} ditunggu aksinya 👏',
+  '@{u} {e} nah ini baru pahlawan 😄 {t} {j} aman ✅',
+  '@{u} otw jadi {j} {t} 🫡 {e} semangat bang 🔥',
 ];
-const T_ORDER = [       // tim + job + perintah
-  '@{u} {t} {j} dengan perintah "{o}" {e} dicatat ya, kita lihat nanti di perang',
-  '@{u} perintahmu "{o}" saya catat {e} semoga kebagian momen di video',
-  '@{u} {e} "{o}" ya? tercatat, kamu masuk {t} sebagai {j}',
-  '@{u} siap, {t} {j}: "{o}" {e} like terbanyak bisa tampil jadi kartu skill',
-  '@{u} wah perintahnya seru {e} saya catat, {t} {j}',
+const T_ORDER = [
+  '@{u} wkwk "{o}" 😂 {e} aku masukin ya, {t} {j} 🔥 kita lihat jadi atau nggak',
+  '@{u} perintahnya gila sih 🤩 "{o}" {e} semoga kepilih tampil di video 🎬',
+  '@{u} "{o}" ya? 👀 {e} siap, {j} {t} udah masuk. ajak temen like komenmu biar naik 🔥',
+  '@{u} {e} oke "{o}" 😤 {t} {j} aman ✅ tunggu aja aksinya',
+  '@{u} wihh {t} {j} bawa perintah "{o}" {e}🔥 gass',
+  '@{u} gila idenya 😆 "{o}" {e} aku simpen ya, siapa tau muncul di perang 💥',
 ];
-const T_TEAM = [        // tim saja, belum pilih job
-  '@{u} sip, masuk tim {t} {e} mau jadi apa? tambah TOMBAK, PEMANAH, atau PENYIHIR. kalau nggak, diacak',
-  '@{u} tim {t} tercatat {e} sekalian pilih job ya: TOMBAK / PEMANAH / PENYIHIR',
-  '@{u} {t}! {e} kalau mau pilih job tinggal komen lagi: TOMBAK, PEMANAH, atau PENYIHIR',
-  '@{u} oke {t} {e} job-nya mau apa? kalau nggak dipilih, saya acak',
-  '@{u} masuk {t} ya {e} tambah job-nya juga kalau mau: TOMBAK, PEMANAH, PENYIHIR',
+const T_TEAM = [
+  '@{u} {t} ya! {e} sekalian pilih job dong 😄 tombak, pemanah, atau penyihir? kalau nggak ntar aku acak 🎲',
+  '@{u} welcome ke tim {t} 🙌 {e} mau jadi apa nih? tombak 🛡️ / pemanah 🏹 / penyihir 🔮',
+  '@{u} sip {t} 😎 tinggal pilih job: tombak, pemanah, atau penyihir {e}',
+  '@{u} {t}! 🔥 {e} jobnya apa? komen lagi aja ya, kalau nggak aku acak 😆',
+  '@{u} masuk {t} {e} tinggal tambah job-nya, tombak / pemanah / penyihir 🤔',
 ];
-const T_JOB = [         // job saja, belum pilih tim
-  '@{u} {j} {e} oke! tim-nya mana, BIRU atau MERAH?',
-  '@{u} mau jadi {j} ya {e} tinggal tambah tim: BIRU atau MERAH',
-  '@{u} {j} tercatat {e} tapi tim-nya belum, BIRU atau MERAH?',
-  '@{u} sip {j} {e} komen lagi ya, kamu di BIRU atau MERAH?',
+const T_JOB = [
+  '@{u} {j} {e} keren! 🔥 tim-nya mana, biru atau merah? 🔵🔴',
+  '@{u} mau jadi {j} ya {e} 😎 tinggal pilih tim: biru 🔵 atau merah 🔴',
+  '@{u} {j} {e} oke banget 👌 tapi tim-nya belum, biru atau merah?',
+  '@{u} wih {j} 🔥 {e} kamu di tim biru 🔵 apa merah 🔴?',
+  '@{u} {e} {j} siap! 😤 tambahin timnya ya, biru atau merah',
 ];
-const T_SPECIAL = [     // minta jadi naga/golem/karakter khusus/skill khusus
-  '@{u} idenya keren {e} tapi musim ini job-nya baru 3: TOMBAK, PEMANAH, PENYIHIR. karakter spesial nanti jadi hadiah',
-  '@{u} {e} belum bisa jadi itu, saya catat dulu ya. sementara pilih TOMBAK, PEMANAH, atau PENYIHIR',
-  '@{u} wah ambisius {e} untuk sekarang pilih salah satu dari 3 job dulu ya, yang spesial menyusul',
+const T_SPECIAL = [
+  '@{u} wkwk ide liar 😆 {e} tapi musim ini baru ada 3 job: tombak, pemanah, penyihir. yang spesial nyusul nanti 👀',
+  '@{u} {e} seru sih itu 🤩 sayangnya belum bisa dulu, pilih 1 dari 3 job dulu ya 🛡️🏹🔮',
+  '@{u} belum bisa jadi itu bang 😅 {e} sementara pilih tombak, pemanah, atau penyihir dulu ya, yang spesial nyusul 🔥',
 ];
-const T_SKILL = [       // "mana skill ku", "mau skill X"
-  '@{u} skill muncul pas perang {e} tulis perintah lengkap: tim + job + mau ngapain, siapa tau kepilih tampil di video',
-  '@{u} sabar ya {e} skill dipakai pas perang dimulai. komenmu sudah saya baca',
-  '@{u} {e} komen dengan like terbanyak yang dapat momen skill di video. ajak teman like komenmu',
+const T_SKILL = [
+  '@{u} skillnya keluar pas perang 💥 {e} komen yang like-nya paling banyak bisa tampil jadi kartu skill 🔥',
+  '@{u} sabar bang 😆 {e} skill dipake pas perang mulai. ajak temen like komenmu ya 👍',
+  '@{u} {e} bagus tuh ide skillnya 👀 tulis lengkap ya: tim + job + mau ngapain 💥',
+  '@{u} {e} komenmu udah aku baca 😎 makin banyak like, makin gede peluang tampil di video 🎬',
 ];
-const T_WHEN = [        // kapan perang
-  '@{u} {w} {e} follow dulu biar namamu ikut',
-  '@{u} {w} ⚔️ jangan sampai kelewat',
-  '@{u} {e} {w}. perang berikutnya tiap Selasa, Rabu, Jumat 18.30',
-  '@{u} catat ya: {w} 📅',
+const T_WHEN = [
+  '@{u} {w} {e}🔥 follow dulu biar namamu ikut 😉',
+  '@{u} {w} ⚔️ jangan sampai ketinggalan ya {e}',
+  '@{u} catat ya 📅 {w} {e} abis itu tiap selasa, rabu, jumat jam 18.30 🔥',
+  '@{u} {w} 🙌 siap-siap {e}',
 ];
-const T_LEADER = [      // Leader, like, mahkota
-  '@{u} Leader itu komen dengan like terbanyak di tiap tim {e} dapat mahkota dan jurus khusus, dan direset tiap perang',
-  '@{u} kursi Leader kosong dan direset tiap perang 👑 komen tim + pesan perang, lalu kumpulin like',
-  '@{u} {e} Leader = like terbanyak per tim. ajak teman like komenmu sebelum perang mulai',
-  '@{u} mahkota Leader direbut ulang tiap perang 👑 siapa tahu kamu',
+const T_LEADER = [
+  '@{u} Leader itu komen dengan like terbanyak di tiap tim 👑 dapet mahkota + jurus khusus, dan direset tiap perang {e}',
+  '@{u} kursi Leader lagi kosong lho 👑👀 komen tim + pesan perang, terus kumpulin like! {e}',
+  '@{u} {e} like terbanyak = Leader 👑 jadi ajak temen like komenmu sebelum perang mulai 🔥',
+  '@{u} mahkotanya direbut ulang tiap perang 👑 siapa tau kamu {e}😄',
 ];
-const T_FOLLOW = [      // "udah follow", follow = ikut
-  '@{u} follow = otomatis masuk pasukan {e} namamu bisa muncul di atas kepala prajurit',
-  '@{u} udah follow? berarti kamu sudah ikut perang {e} komen tim + job biar jadi pahlawan',
-  '@{u} {e} follow sudah cukup buat ikut. kalau mau jadi pahlawan, komen BIRU/MERAH + job',
+const T_FOLLOW = [
+  '@{u} udah follow? berarti kamu udah ikut perang 🙌 {e} namamu bisa nongol di atas kepala prajurit 👀',
+  '@{u} {e} follow aja udah masuk pasukan lho 😎 kalau mau jadi pahlawan komen biru/merah + job ya 🔥',
+  '@{u} mantap 🔥 follow = otomatis ikut perang {e} mau naik level? komen tim + job 💪',
 ];
-const T_TAG = [         // "namaku mana?"
-  '@{u} coba pause videonya, nama follower ada di atas kepala prajurit 👀',
-  '@{u} cari pelan-pelan ya {e} nama kamu kebaca nggak pas pasukannya kelihatan?',
-  '@{u} kalau sudah follow, namamu ada di pasukan. coba cek di bagian terima kasih ya {e}',
+const T_TAG = [
+  '@{u} coba pause videonya 👀 nama follower ada di atas kepala prajurit {e}',
+  '@{u} cari pelan-pelan ya 😄 {e} atau lihat bagian terima kasih di akhir video 🙏',
+  '@{u} kalau udah follow, namamu ada di pasukan kok 🙌 {e} coba pause pas barisan lewat 👀',
 ];
-const T_NOWAR = [       // "kok gak perang?"
-  '@{u} sabar ya {e} {w}',
-  '@{u} perangnya belum mulai {e} {w}, ini masih persiapan',
+const T_NOWAR = [
+  '@{u} sabar bang 😆 {e} {w}, ini masih persiapan 🔥',
+  '@{u} belum mulai wkwk 😅 {w} {e} tungguin ya ⚔️',
 ];
 const T_SORRY = [
-  '@{u} eh maaf ya, bukan dicuekin kok 🥺 komenmu sudah kebaca sekarang',
-  '@{u} waduh sorry 🙏 kelewat tadi, sekarang udah saya baca',
-  '@{u} maaf ya kalau sempat kelewat 😅 komenmu sudah dibaca',
+  '@{u} eh maaf ya, bukan sengaja nyuekin 🥺 sekarang udah aku baca kok 🙏',
+  '@{u} waduh sorry kelewat 😅🙏 komenmu udah kebaca sekarang',
+  '@{u} aduh maaf bang 🥺 komennya banyak banget yang masuk, sekarang udah dibaca ✅',
 ];
 const T_THANKS = [
-  '@{u} sama-sama {e}',
-  '@{u} {e} siap, sampai ketemu di perang',
-  '@{u} sama-sama ya {e} jangan lupa ajak teman follow',
+  '@{u} sama-sama bang 🙌 {e}',
+  '@{u} {e} siap 😄 sampai ketemu di perang ⚔️',
+  '@{u} sama-sama! 🔥 ajak temen follow juga ya {e}',
+  '@{u} 😆🙏 {e}',
 ];
-const T_ELSE = [        // sapaan, emoji, komentar umum
-  '@{u} makasih udah mampir {e} komen BIRU atau MERAH biar namamu jadi pahlawan',
-  '@{u} halo {e} kalau mau ikut: follow, lalu komen tim + job',
-  '@{u} {e} makasih ya! pilih tim dulu: BIRU atau MERAH',
-  '@{u} seru kan {e} komen tim + job kamu biar masuk pasukan',
+const T_ELSE = [
+  '@{u} makasih udah mampir {e} 🙌 kalau mau ikut, komen biru atau merah ya 🔵🔴',
+  '@{u} halo! {e} 😄 mau ikut perang? follow terus komen tim + job-mu 🔥',
+  '@{u} {e} seru kan? 😎 pilih tim dulu dong, biru 🔵 atau merah 🔴?',
+  '@{u} wihh {e}🔥 komen tim + job biar kamu masuk pasukan ⚔️',
+  '@{u} {e} makasih ya 🙏 ayo gabung, biru atau merah? 😆',
 ];
 const CTAS = [
-  ' Komen BIRU atau MERAH ya ⚔️',
-  ' Jangan lupa komen tim dan job-mu',
-  ' Follow biar namamu ikut perang 🔥',
+  ' komen biru atau merah juga ya ⚔️',
+  ' jangan lupa komen tim + job-mu 🔥',
+  ' follow biar namamu ikut perang 🙌',
 ];
 
-// Sentuhan kecil agar tidak seragam (deterministik dari id)
+// Variasi kecil supaya tidak terasa mesin (deterministik dari id): kadang huruf kecil di awal, kadang tanpa emoji akhir, kadang huruf dipanjangin.
 function humanize(t, h) {
-  const m = (h >>> 11) % 8;
-  if (m === 0) t = t.replace(/\s*(\p{Extended_Pictographic}\uFE0F?)+\s*$/u, '');
-  else if (m === 1) t = t.replace(/!(?=\s|$)/, '');
-  else if (m === 2) t = t.replace(/ ya\b/, ' yaa');
+  const m = (h >>> 11) % 9;
+  if (m === 0) t = t.replace(/\s*(\p{Extended_Pictographic}\uFE0F?\s*)+$/u, '');
+  else if (m === 1) t = t.replace(/ ya\b/, ' yaa');
+  else if (m === 2) t = t.replace(/ banget/, ' bangett');
+  else if (m === 3) t = t.replace(/(@\S+ )([A-Z])/, (x, a, b) => a + b.toLowerCase());
+  else if (m === 4) t = t.replace(/\bsih\b/, 'siih');
   return t;
 }
 
@@ -155,9 +165,10 @@ function pickReply(c) {
   else if (/makasih|terima kasih|thanks|thx|tengkyu/i.test(text)) list = T_THANKS;
   else list = T_ELSE;
   if ((list === T_FULL || list === T_ORDER || list === T_JOB) && job) e = pick(JOBS[job], h >>> 3);
-  let out = pick(list, h).replace('{u}', c.username).replace('{t}', team || '').replace('{j}', job || '').replace('{o}', order.length > 40 ? order.slice(0, 40) : order).replace('{e}', e).replace('{w}', WAR_INFO);
+  let out = pick(list, h).replace('{u}', c.username).replace(/\{t\}/g, team ? team.toLowerCase() : '').replace(/\{j\}/g, job ? job.toLowerCase() : '').replace('{o}', order.length > 40 ? order.slice(0, 40) : order).replace(/\{e\}/g, e).replace('{w}', WAR_INFO);
   if ([T_THANKS, T_SORRY].includes(list) && (h >>> 5) % 3 === 0) out += (/[.!?\p{Extended_Pictographic}]\uFE0F?$/u.test(out) ? '' : '.') + pick(CTAS, h >>> 7);
-  return humanize(out.replace(/\s{2,}/g, ' ').replace(/\.\./g, '.'), h);
+  out = out.replace(/\s{2,}/g, ' ').replace(/\.\./g, '.').replace(/([\p{Extended_Pictographic}][\uFE0F]?) (?![🔵🔴])([\p{Extended_Pictographic}][\uFE0F]?)(?= |$)/gu, '$1');
+  return humanize(out, h);
 }
 
 async function call(method, p, params = {}) {
